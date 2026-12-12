@@ -531,12 +531,30 @@ if (submitBtn && receiptModal) {
             processingBox.style.borderColor = '#fcd2dc';
         }
 
+        resetConfirmButton();
         receiptModal.style.display = 'flex';
     });
 
+    const confirmOrderBtn = document.getElementById('confirm-order-btn');
+    const DEFAULT_CONFIRM_BTN_HTML = 'Confirm Order <i class="fa-solid fa-paper-plane"></i>';
+
+    function resetConfirmButton() {
+        if (!confirmOrderBtn) return;
+        confirmOrderBtn.innerHTML = DEFAULT_CONFIRM_BTN_HTML;
+        confirmOrderBtn.disabled = false;
+    }
+
     receiptModal.querySelector('.close-receipt-modal').addEventListener('click', () => {
         receiptModal.style.display = 'none';
+        resetConfirmButton();
     });
+
+    const custPhoneInput = document.getElementById('cust-phone');
+    if (custPhoneInput) {
+        custPhoneInput.addEventListener('input', () => {
+            custPhoneInput.value = custPhoneInput.value.replace(/\D/g, '').slice(0, 11);
+        });
+    }
     
     // PUT YOUR COPIED GOOGLE APPS SCRIPT WEB APP URL HERE:
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw-JvP3X8m4sWO94lll537NLbr8-QV3mwWyRB-3EHt7jmDOcwKSWh85biA_4gUjmkmE/exec";
@@ -552,7 +570,7 @@ if (submitBtn && receiptModal) {
         reader.onerror = error => reject(error);
     });
 
-    document.getElementById('confirm-order-btn').addEventListener('click', async function() {
+    confirmOrderBtn.addEventListener('click', async function() {
         // 1. Gather Customer Inputs
         const name = document.getElementById('cust-name').value.trim();
         const ig = document.getElementById('cust-ig').value.trim();
@@ -564,6 +582,11 @@ if (submitBtn && receiptModal) {
             alert("Please fill out all your contact details!");
             return;
         }
+        if (!/^09\d{9}$/.test(phone)) {
+            alert("Please enter a valid Philippine mobile number starting with 09 and containing 11 digits (e.g., 09123456789).");
+            if (custPhoneInput) custPhoneInput.focus();
+            return;
+        }
         if (!paymentRadio) {
             alert("Please select a Payment Method!");
             return;
@@ -571,7 +594,6 @@ if (submitBtn && receiptModal) {
 
         // 2. Button Loading State
         const submitBtn = this;
-        const originalText = submitBtn.innerHTML;
         submitBtn.innerHTML = 'Sending... <i class="fa-solid fa-spinner fa-spin"></i>';
         submitBtn.disabled = true;
 
@@ -653,7 +675,7 @@ if (submitBtn && receiptModal) {
                     
                     updateBasketUI();
                     
-                    submitBtn.innerHTML = originalText;
+                    submitBtn.innerHTML = DEFAULT_CONFIRM_BTN_HTML;
                     submitBtn.disabled = false;
                     
                     alert("Thank you! Your order has been placed.");
@@ -663,9 +685,8 @@ if (submitBtn && receiptModal) {
             }
         } catch (error) {
             console.error("Error submitting order:", error);
-            submitBtn.innerHTML = "Error! Try Again";
-            submitBtn.disabled = false;
             alert("There was a problem sending your order. Please try again.");
+            resetConfirmButton();
         }
     });
 }
