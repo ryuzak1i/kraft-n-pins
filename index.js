@@ -15,6 +15,70 @@ if(hamburger) {
 let orderBasket = [];
 let uploadedFilesState = { '25': [], '32': [], '58': [] }; 
 let holoUpgradesState = {}; 
+let uploadMode = 'images';
+
+function isValidGoogleDriveUrl(rawUrl) {
+    if (!rawUrl) return false;
+    try {
+        const parsed = new URL(rawUrl.trim());
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+        const host = parsed.hostname.toLowerCase();
+        return host === 'drive.google.com' || host === 'docs.google.com';
+    } catch {
+        return false;
+    }
+}
+
+function setUploadMode(mode) {
+    uploadMode = mode;
+    const imagesBtn = document.getElementById('mode-images-btn');
+    const driveBtn = document.getElementById('mode-drive-btn');
+    const dropZonesWrapper = document.getElementById('drop-zones-wrapper');
+    const driveLinkWrapper = document.getElementById('drive-link-wrapper');
+    const subtitle = document.getElementById('upload-subtitle-text');
+
+    if (!imagesBtn || !driveBtn || !dropZonesWrapper || !driveLinkWrapper) return;
+
+    const isDrive = mode === 'drive_link';
+    imagesBtn.classList.toggle('active', !isDrive);
+    driveBtn.classList.toggle('active', isDrive);
+    dropZonesWrapper.style.display = isDrive ? 'none' : 'block';
+    driveLinkWrapper.style.display = isDrive ? 'block' : 'none';
+
+    if (subtitle) {
+        subtitle.textContent = isDrive
+            ? 'Paste your Google Drive folder or file link below!'
+            : 'Drop your images here. Add items to your basket to generate drop boxes!';
+    }
+}
+
+const modeImagesBtn = document.getElementById('mode-images-btn');
+const modeDriveBtn = document.getElementById('mode-drive-btn');
+const driveLinkInput = document.getElementById('drive-link-input');
+const driveLinkFeedback = document.getElementById('drive-link-feedback');
+
+if (modeImagesBtn && modeDriveBtn) {
+    modeImagesBtn.addEventListener('click', () => setUploadMode('images'));
+    modeDriveBtn.addEventListener('click', () => setUploadMode('drive_link'));
+}
+
+if (driveLinkInput && driveLinkFeedback) {
+    driveLinkInput.addEventListener('input', () => {
+        const val = driveLinkInput.value.trim();
+        if (!val) {
+            driveLinkFeedback.textContent = '';
+            driveLinkFeedback.className = 'drive-link-feedback';
+            return;
+        }
+        if (isValidGoogleDriveUrl(val)) {
+            driveLinkFeedback.textContent = '✓ Valid Google Drive link';
+            driveLinkFeedback.className = 'drive-link-feedback valid';
+        } else {
+            driveLinkFeedback.textContent = 'Please enter a valid drive.google.com or docs.google.com link';
+            driveLinkFeedback.className = 'drive-link-feedback invalid';
+        }
+    });
+}
 
 document.querySelectorAll('.add-to-basket').forEach(box => {
     box.addEventListener('click', function() {
@@ -365,18 +429,27 @@ if (submitBtn && receiptModal) {
             return;
         }
 
-        const requiredSizes = new Set(orderBasket.map(item => item.size));
-        let missingSizes = [];
-
-        requiredSizes.forEach(size => {
-            if (uploadedFilesState[size].length === 0) {
-                missingSizes.push(`${size}mm`);
+        if (uploadMode === 'drive_link') {
+            const driveUrl = driveLinkInput ? driveLinkInput.value.trim() : '';
+            if (!isValidGoogleDriveUrl(driveUrl)) {
+                alert('Please paste a valid Google Drive link (drive.google.com or docs.google.com) before reviewing your order!');
+                if (driveLinkInput) driveLinkInput.focus();
+                return;
             }
-        });
+        } else {
+            const requiredSizes = new Set(orderBasket.map(item => item.size));
+            let missingSizes = [];
 
-        if (missingSizes.length > 0) {
-            alert(`Upload Required: Please add at least 1 design for your ${missingSizes.join(' and ')} pins before reviewing your order!`);
-            return; 
+            requiredSizes.forEach(size => {
+                if (uploadedFilesState[size].length === 0) {
+                    missingSizes.push(`${size}mm`);
+                }
+            });
+
+            if (missingSizes.length > 0) {
+                alert(`Upload Required: Please add at least 1 design for your ${missingSizes.join(' and ')} pins before reviewing your order!`);
+                return; 
+            }
         }
         
         const receiptList = document.getElementById('receipt-items-list');
@@ -502,20 +575,26 @@ if (submitBtn && receiptModal) {
         submitBtn.innerHTML = 'Sending... <i class="fa-solid fa-spinner fa-spin"></i>';
         submitBtn.disabled = true;
 
-        // 3. Process Uploaded Images to Base64
+        // 3. Process Uploaded Images to Base64 (only when in images mode)
         let imagePromises = [];
-        for (let size in uploadedFilesState) {
-            let files = uploadedFilesState[size];
-            for (let i = 0; i < files.length; i++) {
-                let file = files[i];
-                imagePromises.push(getBase64(file).then(base64 => ({
-                    size: size,
-                    filename: file.name,
-                    mimeType: file.type,
-                    base64: base64
-                })));
+        if (uploadMode === 'images') {
+            for (let size in uploadedFilesState) {
+                let files = uploadedFilesState[size];
+                for (let i = 0; i < files.length; i++) {
+                    let file = files[i];
+                    imagePromises.push(getBase64(file).then(base64 => ({
+                        size: size,
+                        filename: file.name,
+                        mimeType: file.type,
+                        base64: base64
+                    })));
+                }
             }
         }
+
+        const driveLink = uploadMode === 'drive_link' && driveLinkInput
+            ? driveLinkInput.value.trim()
+            : '';
         
         try {
             // Wait for all images to finish converting before sending
@@ -532,6 +611,8 @@ if (submitBtn && receiptModal) {
                     isHolo: holoUpgradesState[item.id],
                     price: item.price + (holoUpgradesState[item.id] ? 6 * item.pinQty : 0)
                 })),
+                uploadMethod: uploadMode,
+                driveLink: driveLink,
                 images: base64Images, 
                 customer: {
                     name: name,
@@ -559,6 +640,12 @@ if (submitBtn && receiptModal) {
                     
                     // Clear files and form
                     uploadedFilesState = { '25': [], '32': [], '58': [] };
+                    if (driveLinkInput) driveLinkInput.value = '';
+                    if (driveLinkFeedback) {
+                        driveLinkFeedback.textContent = '';
+                        driveLinkFeedback.className = 'drive-link-feedback';
+                    }
+                    setUploadMode('images');
                     document.getElementById('cust-name').value = '';
                     document.getElementById('cust-ig').value = '';
                     document.getElementById('cust-phone').value = '';

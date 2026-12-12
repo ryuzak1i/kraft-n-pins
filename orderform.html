@@ -134,10 +134,40 @@
             <!-- DYNAMIC UPLOAD SECTION -->
             <section class="upload-section">
                 <h3 class="upload-title">✧ Upload Your Designs ✧</h3>
-                <p class="upload-subtitle">Drop your images here. Add items to your basket to generate drop boxes!</p>
+                <p class="upload-subtitle" id="upload-subtitle-text">Drop your images here. Add items to your basket to generate drop boxes!</p>
+
+                <div class="upload-mode-toggle" role="tablist" aria-label="Design upload method">
+                    <button type="button" class="upload-mode-btn active" id="mode-images-btn" data-mode="images">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Drop Images
+                    </button>
+                    <button type="button" class="upload-mode-btn" id="mode-drive-btn" data-mode="drive_link">
+                        <i class="fa-brands fa-google-drive"></i> Google Drive Link
+                    </button>
+                </div>
+
                 <div id="drop-zones-wrapper">
                     <!-- JS injects drop zones here based on basket -->
                     <div class="empty-upload-state">Basket is empty. Select sizes above!</div>
+                </div>
+
+                <div id="drive-link-wrapper" style="display: none;">
+                    <div class="drive-link-box">
+                        <label for="drive-link-input" class="drive-link-label">
+                            <i class="fa-brands fa-google-drive"></i> Paste your Google Drive folder or file link
+                        </label>
+                        <input
+                            type="url"
+                            id="drive-link-input"
+                            class="form-input drive-link-input"
+                            placeholder="https://drive.google.com/drive/folders/..."
+                            autocomplete="off"
+                        >
+                        <p id="drive-link-feedback" class="drive-link-feedback" aria-live="polite"></p>
+                        <p class="drive-link-hint">
+                            <i class="fa-solid fa-circle-info"></i>
+                            Please set your link sharing to <b>"Anyone with the link"</b> so we can access your designs!
+                        </p>
+                    </div>
                 </div>
             </section>
 
