@@ -517,7 +517,7 @@ input[type="radio"]{
     font-size: 1.1rem;
     color: #a55166;      
     cursor: pointer;
-    transition: all 0.1s ease-in-out;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .radio-25 label, .radio-32 label, .radio-58 label {
@@ -531,6 +531,10 @@ input[type="radio"]{
     background-color: #ffffff;
     color: #e988a0;          
     box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.08); /* Soft pop-out shadow */
+}
+
+.add-to-basket {
+    cursor: pointer;
 }
 
 .pop-box {
@@ -1848,6 +1852,7 @@ footer {
 .checkout-full-btn {
     width: 100%;
     max-width: 100% !important; /* THE FIX: Stops mobile screens from shrinking the button */
+    font-family: 'Poppins', sans-serif;
     font-size: 1.05rem;
     display: flex;
     justify-content: center;
